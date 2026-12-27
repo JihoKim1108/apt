@@ -1,7 +1,7 @@
 name: apt-data
 
 # 아파트 급지 비교(/apt/) 실거래 데이터 갱신.
-# 필요한 시크릿: MOLIT_SERVICE_KEY (공공데이터포털 일반 인증키, Decoding 키 권장)
+# 필요한 시크릿: DATA_GO_KR_KEY (공공데이터포털 일반 인증키, Decoding 키 권장)
 # 수집이 끝나면 같은 실행 안에서 페이지까지 배포한다(봇 커밋은 push 워크플로를 깨우지 않기 때문).
 # 시크릿이 없으면 수집을 건너뛰고 기존 데이터(예시)를 그대로 둔다.
 
@@ -64,7 +64,7 @@ jobs:
       - name: Collect
         if: ${{ steps.due.outputs.run == 'true' && !inputs.history_only && !inputs.osm_only }}
         env:
-          MOLIT_SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           HOUSEHOLDS_ONLY: ${{ inputs.households_only && '1' || '' }}
         run: python scripts/apt_collect.py ${HOUSEHOLDS_ONLY:+--households-only}
       # 10년 과거 시세: 매일 수집 뒤 남은 하루 호출 한도 안에서 조금씩 채운다(매매 6,000·전월세 3,000회까지, 한도에 걸리면 멈춤).
@@ -73,7 +73,7 @@ jobs:
         if: ${{ steps.due.outputs.run == 'true' && (github.event_name == 'schedule' || inputs.history_only) }}
         continue-on-error: true
         env:
-          MOLIT_SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/apt_history.py --trade-budget 6000 --rent-budget 3000 --minutes 75
       # 노선 모양·단지 위치 원본(키 없는 공개 Overpass API). 손질은 build_transit.py·build_places.py가 한다.
       - name: OSM

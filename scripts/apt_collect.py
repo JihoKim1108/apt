@@ -2,7 +2,7 @@
 
 국토교통부 아파트 매매·전월세 실거래 API(공공데이터포털)만 쓴다. 매물·호가는 수집하지 않는다.
 
-    MOLIT_SERVICE_KEY=... python3 scripts/apt_collect.py      # 실제 수집
+    DATA_GO_KR_KEY=... python3 scripts/apt_collect.py      # 실제 수집
     python3 scripts/apt_collect.py --sample                    # 예시 데이터(가짜 숫자) 생성
 
 규칙: 지역 하나가 끝까지 실패하면 그 지역은 지난 데이터를 그대로 두고 경고만 남긴다.
@@ -112,7 +112,7 @@ def parse_rent(item: ET.Element, sgg: str) -> dict | None:
 
 # ── fetch ────────────────────────────────────────────────
 def service_key() -> str | None:
-    k = (os.environ.get("MOLIT_SERVICE_KEY") or "").strip()
+    k = (os.environ.get("DATA_GO_KR_KEY") or "").strip()
     if not k:
         return None
     return urllib.parse.unquote(k) if "%" in k else k  # 인코딩 키를 넣어도 동작하게
@@ -1034,7 +1034,7 @@ def main(argv: list[str]) -> int:
     else:
         key = service_key()
         if not key:
-            print("MOLIT_SERVICE_KEY가 없어 수집하지 않고 기존 데이터를 그대로 둔다.")
+            print("DATA_GO_KR_KEY가 없어 수집하지 않고 기존 데이터를 그대로 둔다.")
             return 0
         got, failed = collect_regions(key, codes, detail_codes, trade_months, rent_months)
         trades, rents, ok_codes, stale = [], [], [], []

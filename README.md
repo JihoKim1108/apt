@@ -19,7 +19,7 @@ https://jihokim1108.github.io/apt/
 | `apt/vendor/leaflet/` | Leaflet 1.9.4(BSD-2). 배경 지도 타일 없이 경계만 그린다 | |
 | `src/apt.template.html` | 페이지 원본 → `python3 scripts/build_page.py` → `apt/index.html` | |
 
-- 데이터: `.github/workflows/apt-data.yml`이 매일 국토교통부 매매·전월세 실거래 API로 수집해 `market.json`을 커밋한다. 시크릿 `MOLIT_SERVICE_KEY`(공공데이터포털 인증키)가 필요하다. 끊긴 요청은 간격을 늘려 가며 다시 부르고, 그래도 빠진 지역은 끝에 한 번 더 받는다(이미 받은 달은 다시 부르지 않음). 공공데이터포털이 통째로 연결되지 않으면 최대 1시간 기다렸다가 멈추고, 21:00 KST 예비 실행이 그날 수집이 실패했을 때만 다시 받는다. 그래도 실패한 지역은 지난 데이터를 쓴다. 한계 시세 계산에 쓰는 지역이면 경고 상자로, 아니면 갱신 시각 옆에 작게 지역 이름을 적는다. 오류 원문은 실행 기록에만 남긴다.
+- 데이터: `.github/workflows/apt-data.yml`이 매일 국토교통부 매매·전월세 실거래 API로 수집해 `market.json`을 커밋한다. 시크릿 `DATA_GO_KR_KEY`(공공데이터포털 인증키)가 필요하다. 끊긴 요청은 간격을 늘려 가며 다시 부르고, 그래도 빠진 지역은 끝에 한 번 더 받는다(이미 받은 달은 다시 부르지 않음). 공공데이터포털이 통째로 연결되지 않으면 최대 1시간 기다렸다가 멈추고, 21:00 KST 예비 실행이 그날 수집이 실패했을 때만 다시 받는다. 그래도 실패한 지역은 지난 데이터를 쓴다. 한계 시세 계산에 쓰는 지역이면 경고 상자로, 아니면 갱신 시각 옆에 작게 지역 이름을 적는다. 오류 원문은 실행 기록에만 남긴다.
 - 지도: `map_regions`의 시군구는 거래량·3.3㎡당 중위가 추이만, `regions`의 시군구는 단지별 시세까지 보여준다. 단지 점은 동 중심 근처에 놓으며 정확한 위치가 아니다. 지역을 늘릴수록 API 호출이 늘어(지역당 월 1회 이상) 수집이 오래 걸린다.
 - 예시 데이터: `python3 scripts/apt_collect.py --sample`. 화면 확인용 가짜 숫자이며 페이지에 '예시 데이터' 알림이 뜬다.
 - 테스트: `python3 -m pytest tests/test_apt_collect.py`, `node --test tests/apt_calc.test.mjs`
@@ -41,6 +41,6 @@ https://jihokim1108.github.io/apt/
 ## 배포
 
 - `.github/workflows/pages.yml`이 `apt/` 폴더를 GitHub Pages로 배포한다. main에 push할 때와 매일 데이터 수집이 끝난 뒤에 돈다.
-- 저장소 설정: Settings → Pages → Source를 "GitHub Actions"로, Settings → Secrets에 `MOLIT_SERVICE_KEY`.
+- 저장소 설정: Settings → Pages → Source를 "GitHub Actions"로, Settings → Secrets에 `DATA_GO_KR_KEY`.
 - 홈페이지 카드는 이 페이지의 `/apt/data/meta.json`을 읽는다. 파일 위치나 항목 이름을 바꾸면 [홈페이지 저장소](https://github.com/JihoKim1108/jihokim1108.github.io)의 `assets/hub.js`도 고친다.
 - 공통 디자인(research-ui v2)의 원본은 홈페이지 저장소에 있고 여기에는 `apt/vendor/research-ui/v2/`에 복사해 둔다. `python3 scripts/check_ui_sync.py`로 확인한다.

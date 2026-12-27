@@ -236,7 +236,7 @@ def test_households_only_keeps_trades_and_skips_trade_api(tmp_path, monkeypatch)
                                "complexes": [{"id": "a", "sgg": "11440", "sizes": [{"area": 84, "med": 1, "n24": 3, "m": [None, 5], "t": [0, 1], "j": [None, None], "jt": [0, 0]}],
                                               "recent": [["2026-12-01", 84, 3, 5]]}]}, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(ac, "OUT", out)
-    monkeypatch.setenv("MOLIT_SERVICE_KEY", "k")
+    monkeypatch.setenv("DATA_GO_KR_KEY", "k")
     monkeypatch.setattr(ac, "fetch_region", lambda *a, **k: pytest.fail("실거래 API를 부르면 안 된다"))
 
     def fake_attach(key, cx, warnings, **kw):
@@ -265,7 +265,7 @@ def test_region_without_policy_stops_before_fetching(tmp_path, monkeypatch):
     (tmp_path / "policy.json").write_text(json.dumps({"regions": {}}), encoding="utf-8")
     monkeypatch.setattr(ac, "DATA", tmp_path)
     monkeypatch.setattr(ac, "fetch_region", lambda *a, **k: pytest.fail("정책이 없으면 부르지 않는다"))
-    monkeypatch.setenv("MOLIT_SERVICE_KEY", "k")
+    monkeypatch.setenv("DATA_GO_KR_KEY", "k")
     assert ac.main([]) == 1
 
 

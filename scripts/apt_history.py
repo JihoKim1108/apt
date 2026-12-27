@@ -7,7 +7,7 @@
     단지·평형별 월 중위가와 건수.
   - 전세: 단지 집계 지역만. 시군구 월별 전세 평당가 중위, 단지·평형별 전세 보증금 월 중위와 건수(월세 낀 계약 제외).
 
-    MOLIT_SERVICE_KEY=... python3 scripts/apt_history.py --trade-budget 6000 --rent-budget 3000 --minutes 60
+    DATA_GO_KR_KEY=... python3 scripts/apt_history.py --trade-budget 6000 --rent-budget 3000 --minutes 60
 
 국토부 API 하루 호출 한도(429)에 걸리면 그 API는 그날 멈춘다. 매일 수집이 먼저 돌고 남은 한도로 채운다.
 최신 달부터 거꾸로 채워서 3년 그래프가 먼저 차고, 10년은 며칠에 걸쳐 찬다."""
@@ -324,7 +324,7 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     key = AC.service_key()
     if not key:
-        print("MOLIT_SERVICE_KEY가 없어 과거 시세를 채우지 않는다.")
+        print("DATA_GO_KR_KEY가 없어 과거 시세를 채우지 않는다.")
         return 0
     run(key, a.trade_budget, a.rent_budget, a.minutes, a.end)
     return 0

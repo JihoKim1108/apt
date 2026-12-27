@@ -34,7 +34,7 @@
 
 ## 배포
 
-**main에 push하면 바로 배포된다**(`pages.yml`). 매일 데이터 수집(`apt-data.yml`)이 끝난 뒤에도 배포된다. 수집에는 시크릿 `MOLIT_SERVICE_KEY`가 필요하다.
+**main에 push하면 바로 배포된다**(`pages.yml`). 매일 데이터 수집(`apt-data.yml`)이 끝난 뒤에도 배포된다. 수집에는 시크릿 `DATA_GO_KR_KEY`가 필요하다.
 
 ## 공통 디자인 (research-ui v2)
 
