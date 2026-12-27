@@ -303,14 +303,3 @@ test("정책 데이터: 출처와 확인일이 있고 옛 문구가 없다", () 
   assert.equal(policy.rules.toheo_acquire_months, 4);
   assert.equal(policy.rules.mortgage_move_in_months, 6);
 });
-
-test("홈 카드: 예정일보다 2일 넘게 늦으면 갱신 지연", () => {
-  const H = require("../assets/hub.js");
-  assert.equal(H.lastDue("weekly", "2026-12-24"), "2026-12-19");
-  assert.equal(H.lastDue("weekly", "2026-12-26"), "2026-12-26");
-  assert.equal(H.overdue("weekly", "2026-12-12", "2026-12-21"), false);  // 이틀까지는 기다린다
-  assert.equal(H.overdue("weekly", "2026-12-12", "2026-12-22"), true);
-  assert.equal(H.overdue("weekly", "2026-12-18", "2026-12-24"), false);  // 데이터 기준일(금)
-  assert.equal(H.overdue("daily", "2026-12-22T10:30+09:00", "2026-12-24"), false);
-  assert.equal(H.overdue("daily", "2026-12-21T10:30+09:00", "2026-12-24"), true);
-});

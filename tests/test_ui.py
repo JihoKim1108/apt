@@ -1,6 +1,4 @@
-"""research-ui v1 behaviour (Playwright): theme toggle, footnote popover, TOC, copy, hub latest cards.
-
-Run: <python with playwright> -m pytest tests/  (uses us-market-council/.venv in this workspace)."""
+"""Browser tests for the apartment page (Playwright): python -m pytest tests/test_ui.py"""
 import functools
 import http.server
 import json
@@ -33,153 +31,11 @@ def browser():
         b.close()
 
 
-def test_theme_default_dark_and_cycle(server, browser):
-    pg = browser.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    assert pg.evaluate("document.documentElement.dataset.theme") == "dark"
-    bg_dark = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    pg.click("[data-theme-toggle]")
-    assert pg.evaluate("document.documentElement.dataset.theme") == "light"
-    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") != bg_dark
-    pg.reload()
-    assert pg.evaluate("document.documentElement.dataset.theme") == "light"   # persisted
-    pg.click("[data-theme-toggle]")
-    assert pg.evaluate("document.documentElement.dataset.theme") == "system"
-    pg.close()
-
-
-def test_theme_survives_blocked_storage(server, browser):
-    ctx = browser.new_context()
-    ctx.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
-    pg = ctx.new_page()
-    errors = []
-    pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(server + "/tests/ui_fixture.html")
-    pg.click("[data-theme-toggle]")
-    assert pg.evaluate("document.documentElement.dataset.theme") == "light" and errors == []
-    ctx.close()
-
-
-def test_footnote_popover_click_escape_and_hidden_list(server, browser):
-    pg = browser.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    assert not pg.is_visible(".ru-fn-list")           # JS on: list hidden, popover used instead
-    # the popover must not break the paragraph (an <ol> inside <p> would close it in the parser)
-    assert pg.evaluate("document.querySelectorAll('#a > p').length") == 1
-    assert "다음 문장도 같은 문단이다" in pg.inner_text("#a > p")
-    pg.click(".ru-fn-btn")
-    assert pg.is_visible("#fn-1") and pg.get_attribute(".ru-fn-btn", "aria-expanded") == "true"
-    pg.keyboard.press("Escape")
-    assert not pg.is_visible("#fn-1") and pg.get_attribute(".ru-fn-btn", "aria-expanded") == "false"
-    pg.emulate_media(media="print")
-    assert pg.is_visible(".ru-fn-list")               # print: list at paragraph end
-    pg.close()
-
-
-def test_footnote_list_without_js(server, browser):
-    ctx = browser.new_context(java_script_enabled=False)
-    pg = ctx.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    assert pg.is_visible(".ru-fn-list") and not pg.is_visible("#fn-1")
-    ctx.close()
-
-
-def test_toc_collapses_on_mobile_and_highlights(server, browser):
-    ctx = browser.new_context(viewport={"width": 360, "height": 800})
-    pg = ctx.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    assert pg.get_attribute(".ru-toc", "open") is None
-    ctx.close()
-    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
-    pg = ctx.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    assert pg.get_attribute(".ru-toc", "open") is not None
-    pg.evaluate("document.getElementById('b').scrollIntoView()")
-    pg.wait_for_timeout(300)
-    assert pg.get_attribute(".ru-toc a[href='#b']", "aria-current") == "true"
-    ctx.close()
-
-
-def test_copy_summary(server, browser):
-    ctx = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
-    pg = ctx.new_page()
-    pg.goto(server + "/tests/ui_fixture.html")
-    pg.click("[data-copy-target]")
-    pg.wait_for_timeout(200)
-    assert pg.text_content(".ru-status") in ("요약을 복사했습니다.",)
-    assert pg.evaluate("navigator.clipboard.readText()") == "요약 본문"
-    ctx.close()
-
-
-LATEST = {"title": "금리 재상승 경계 속 중립", "date": "2026-12-12", "label": "미국 회차", "summary": "한 줄 요약",
-          "url": "https://jihokim1108.github.io/us-market-council/"}
-
-
-def test_hub_latest_cards_ok(server, browser):
-    pg = browser.new_page()
-    pg.route("**/latest.json", lambda r: r.fulfill(status=200, content_type="application/json",
-                                                    body=json.dumps(LATEST, ensure_ascii=False)))
-    pg.goto(server + "/index.html")
-    pg.wait_for_selector("#latest-us[data-state=ok]")
-    assert pg.text_content("#latest-us .ru-latest-title") == LATEST["title"]
-    assert "2026-12-12" in pg.text_content("#latest-us .ru-latest-meta")
-    pg.close()
-
-
-@pytest.mark.parametrize("mode", ["abort", "404", "badjson"])
-def test_hub_latest_cards_failure_injection(server, browser, mode):
-    """RV-18: network blocked / missing file / malformed JSON → error state + direct link, never stuck loading."""
-    pg = browser.new_page()
-    if mode == "abort":
-        pg.route("**/latest.json", lambda r: r.abort())
-    elif mode == "404":
-        pg.route("**/latest.json", lambda r: r.fulfill(status=404, body="no"))
-    else:
-        pg.route("**/latest.json", lambda r: r.fulfill(status=200, content_type="application/json", body="{\"x\":1}"))
-    pg.goto(server + "/index.html")
-    pg.wait_for_selector("#latest-kr[data-state=error]", timeout=10000)
-    for card in ("#latest-us", "#latest-kr"):
-        assert "불러오지 못했습니다" in pg.text_content(card + " .ru-latest-title")
-        assert "불러오는 중" not in pg.text_content(card)
-        assert pg.get_attribute(card + " .ru-latest-link", "href").startswith("https://jihokim1108.github.io/")
-    pg.close()
-
-
-def test_hub_links_work_without_js(server, browser):
-    ctx = browser.new_context(java_script_enabled=False)
-    pg = ctx.new_page()
-    pg.goto(server + "/index.html")
-    hrefs = pg.eval_on_selector_all(".ru-latest-link", "els => els.map(e => e.href)")
-    assert hrefs == ["https://jihokim1108.github.io/us-market-council/", "https://jihokim1108.github.io/kr-analyst-weekly/"]
-    assert "불러오는 중" not in pg.content()
-    ctx.close()
-
-
-def test_hub_is_built_from_partials():
-    import subprocess
-    import sys
-    out = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_hub.py")], capture_output=True, text=True)
-    assert out.returncode == 0
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert 'id="site-header"' in html and 'id="site-footer"' in html and "{{" not in html
-
-
 def test_published_pages_have_no_internal_text():
-    for page in ("index.html", "apt/index.html"):
+    for page in ("apt/index.html",):
         html = (ROOT / page).read_text(encoding="utf-8")
         for bad in ("계산 필요", "ConnectionResetError", "Traceback", "E Fact", "{{", "개편안대로면", "재지정 결과에 따라"):
             assert bad not in html, (page, bad)
-
-
-def test_home_loads_small_meta_not_market(server, browser):
-    pg = browser.new_page()
-    urls = []
-    pg.on("request", lambda r: urls.append(r.url))
-    pg.goto(server + "/index.html")
-    pg.wait_for_function("document.getElementById('apt-when').textContent.includes('마지막 갱신')")
-    assert "매일 갱신" in pg.text_content("#apt-when")
-    assert any(u.endswith("/apt/data/meta.json") for u in urls) and not any("market.json" in u for u in urls)
-    pg.close()
 
 
 def _market(stale):
@@ -316,7 +172,7 @@ def test_apt_old_anchors_and_short_nav(server, browser):
     assert html.split('class="ru-subnav"')[1].split("</nav>")[0].count("<li>") <= 6
 
 
-@pytest.mark.parametrize("page", ["/index.html", "/apt/index.html"])
+@pytest.mark.parametrize("page", ["/apt/index.html"])
 def test_touch_targets_are_44px(server, browser, page):
     ctx = browser.new_context(**PHONE)
     pg = ctx.new_page()
@@ -329,27 +185,3 @@ def test_touch_targets_are_44px(server, browser, page):
     ctx.close()
 
 
-def test_home_cards_show_facts_and_change(server, browser):
-    ctx = browser.new_context(**PHONE)
-    pg = ctx.new_page()
-    d = {**LATEST, "headline": "주식은 중립이다", "facts": [{"label": "가", "value": "1"}, {"label": "나", "value": "2"}], "change": "현금 단기 확대→중립"}
-    pg.route("**/latest.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d, ensure_ascii=False)))
-    pg.goto(server + "/index.html")
-    pg.wait_for_selector("#latest-us[data-state=ok]")
-    pg.wait_for_function("document.querySelector('#apt-card .ru-facts li')")
-    for c in ("#latest-us", "#latest-kr", "#apt-card"):
-        assert pg.locator(c + " .ru-facts li").count() == 2
-        assert "직전 대비" in pg.inner_text(c + " .ru-hub-change")
-    assert pg.inner_text("#latest-us .ru-latest-title") == "주식은 중립이다"
-    assert pg.evaluate("document.querySelector('#apt-card .ru-latest-title').getBoundingClientRect().bottom") <= 844
-    ctx.close()
-
-
-def test_print_opens_details(server, browser):
-    pg = browser.new_page()
-    pg.goto(server + "/index.html")
-    pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
-    assert pg.evaluate("[...document.querySelectorAll('details')].every(d => d.open)")
-    pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    assert pg.evaluate("[...document.querySelectorAll('details')].every(d => !d.open)")
-    pg.close()

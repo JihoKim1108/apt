@@ -2,6 +2,7 @@ name: apt-data
 
 # 아파트 급지 비교(/apt/) 실거래 데이터 갱신.
 # 필요한 시크릿: MOLIT_SERVICE_KEY (공공데이터포털 일반 인증키, Decoding 키 권장)
+# 수집이 끝나면 같은 실행 안에서 페이지까지 배포한다(봇 커밋은 push 워크플로를 깨우지 않기 때문).
 # 시크릿이 없으면 수집을 건너뛰고 기존 데이터(예시)를 그대로 둔다.
 
 on:
@@ -27,6 +28,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: apt-data
@@ -100,3 +103,7 @@ jobs:
           git commit -m "apt: 실거래 데이터 갱신 $(date -u +%Y-%m-%d)"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
+
+  deploy:
+    needs: collect
+    uses: ./.github/workflows/pages.yml

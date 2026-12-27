@@ -1,0 +1,47 @@
+name: pages
+
+# apt/ 폴더를 https://jihokim1108.github.io/apt/ 로 배포한다.
+# push, 직접 실행, 그리고 매일 데이터 수집(apt-data.yml)이 끝난 뒤에 돈다.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # 수집 작업이 방금 올린 커밋까지 받도록 브랜치 끝을 받는다.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test
+        run: node --test tests/apt_calc.test.mjs tests/apt_search.test.mjs
+      - name: Build
+        run: python scripts/build_page.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apt
+      - id: deployment
+        uses: actions/deploy-pages@v4
