@@ -29,7 +29,6 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "apt" / "data"
 SRC_CSV = DATA / "src" / "rail_stations.csv"
 OUT = DATA / "transit.json"
-CAPITAL = ("11", "28", "41")  # 서울·인천·경기 시도 코드
 EXCLUDE_LINES = {"자기부상철도"}  # 인천공항 안 관광용 노선이라 집값과 상관이 없다
 MERGE_M = 650                      # 이름이 같고 이 거리 안이면 한 역(환승역)으로 친다 (2호선·경의중앙선 신촌은 약 700m 떨어진 다른 역)
 # 원본 좌표가 실제 역과 크게 다른 행: 역번호 → 같은 역 다른 운영사 행의 좌표

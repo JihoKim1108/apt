@@ -167,7 +167,6 @@ def build(src_path, tol):
             groups[group_of(fi)].append(fi)
         res = {}
         for g, members in groups.items():
-            ms = set(members)
             cnt = defaultdict(int)
             for fi in members:
                 for fr in shaped[fi]:
