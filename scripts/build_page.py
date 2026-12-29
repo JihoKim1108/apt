@@ -24,7 +24,7 @@ def partial(name: str, **kw: str) -> str:
 def compose(template: str, cur: str, sources: str, disclaimer: str, generated: str) -> str:
     t = (ROOT / "src" / template).read_text(encoding="utf-8")
     return (t.replace("{{HEAD}}", partial("head.html", ASSET="/apt/vendor/research-ui/v2/"))
-             .replace("{{SITE_HEADER}}", partial("site-header.html", **{k: (' aria-current="page"' if k == cur else "") for k in ("CUR_HOME", "CUR_US", "CUR_KR", "CUR_APT")}))
+             .replace("{{SITE_HEADER}}", partial("site-header.html", **{k: (' aria-current="page"' if k == cur else "") for k in ("CUR_HOME", "CUR_PF", "CUR_INV", "CUR_APT")}))
              .replace("{{SITE_FOOTER}}", partial("site-footer.html", SOURCES=sources, DISCLAIMER=disclaimer, GENERATED=generated)))
 
 
